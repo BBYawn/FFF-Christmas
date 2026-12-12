@@ -105,12 +105,6 @@ export function PickingPage({ token, me, game, users, colors, picks }: Props) {
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl border border-white/15 bg-ink-900/85 p-4 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-6"
             >
-              {currentUserColor && (
-                <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1"
-                  style={{ background: accentFor(currentUserColor.hex) }}
-                />
-              )}
               {myTurn && (
                 <motion.div
                   className="pointer-events-none absolute inset-0 rounded-3xl ring-2 ring-amber-300 ring-inset"
