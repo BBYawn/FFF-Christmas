@@ -45,7 +45,7 @@ create table public.game_state (
   phase             text not null default 'bidding'
                     check (phase in ('bidding', 'waiting', 'picking', 'finished')),
   current_color_id  int references public.colors (id) on delete set null,
-  -- Owner of the last finished color; they choose the next color.
+  -- Owner of the last finished color; they choose the next color (the admin can too, as a backup).
   chooser_user_id   int references public.users (id) on delete set null,
   turn_index        int not null default 0,
   budget            int not null default 100,
@@ -352,7 +352,7 @@ begin
 end;
 $$;
 
--- The owner of the last finished color chooses the next one.
+-- The owner of the last finished color chooses the next one; the admin can choose as a backup.
 create or replace function public.start_color(p_token uuid, p_color_id int)
 returns void
 language plpgsql security definer set search_path = public, extensions
@@ -367,7 +367,7 @@ begin
   if g.phase <> 'waiting' then
     raise exception 'You can only choose a color from the waiting screen.';
   end if;
-  if u.id is distinct from g.chooser_user_id then
+  if not u.is_admin and u.id is distinct from g.chooser_user_id then
     raise exception 'It''s not your turn to choose the next color.';
   end if;
 
@@ -510,6 +510,48 @@ begin
 end;
 $$;
 
+-- Admin testing shortcut: rolls for everyone in the current roll-off who hasn't rolled yet.
+create or replace function public.admin_roll_all(p_token uuid)
+returns void
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  g     public.game_state;
+  v_key int[];
+begin
+  perform public._require_admin(p_token);
+  select * into g from public.game_state where id = 1 for update;
+  if g.phase <> 'picking' then
+    raise exception 'There is nothing to roll for right now.';
+  end if;
+
+  select sort_key into v_key
+  from public.pick_order
+  where color_id = g.current_color_id
+  order by sort_key, user_id
+  offset g.turn_index limit 1;
+
+  if (select count(*) from public.pick_order where color_id = g.current_color_id and sort_key = v_key) < 2 then
+    raise exception 'There is no tie to roll for.';
+  end if;
+
+  update public.pick_order p
+  set pending_roll = r.roll, last_roll = r.roll, roll_count = p.roll_count + 1
+  from (
+    select user_id, 1 + floor(random() * 20)::int as roll
+    from public.pick_order
+    where color_id = g.current_color_id and sort_key = v_key and pending_roll is null
+  ) r
+  where p.color_id = g.current_color_id and p.user_id = r.user_id;
+
+  update public.pick_order
+  set sort_key = sort_key || (-pending_roll), pending_roll = null, roll_round = roll_round + 1
+  where color_id = g.current_color_id and sort_key = v_key;
+
+  update public.game_state set updated_at = now() where id = 1;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Function permissions
 -- ---------------------------------------------------------------------------
@@ -530,6 +572,7 @@ grant execute on function public.start_color(uuid, int)   to anon, authenticated
 grant execute on function public.next_turn(uuid)          to anon, authenticated;
 grant execute on function public.reset_game(uuid)         to anon, authenticated;
 grant execute on function public.roll_d20(uuid)           to anon, authenticated;
+grant execute on function public.admin_roll_all(uuid)     to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Realtime (bids are deliberately not published)

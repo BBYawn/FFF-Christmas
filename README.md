@@ -33,8 +33,8 @@ The site uses hash routing and relative asset paths, so it works under any repos
 ## How a round works
 
 1. **Bidding**: each user logs in. On first login they set a password; after that they enter it. They split up to 100 points across the other colors and hit **Save bids**.
-2. **Lock bids**: the admin (Sam) locks bidding. A random color is chosen and its picking starts immediately.
-3. **Picking**: for every round after the first, the owner of the color that just finished chooses the next color from the waiting screen.
+2. **Lock bids**: the admin locks bidding. Everyone moves to the waiting screen.
+3. **Picking**: the admin chooses a color.
    - Everyone except that color's owner is put in order by points bid, highest first.
    - People who bid 0 still pick, at the end.
    - When the order reaches a group of tied players, each of them clicks **Roll the d20**. Everyone sees the dice land. The highest roll goes first, and anyone who ties again re-rolls.

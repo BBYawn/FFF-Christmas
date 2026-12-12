@@ -34,4 +34,5 @@ export const api = {
   nextTurn: (token: string) => rpc<void>('next_turn', { p_token: token }),
   resetGame: (token: string) => rpc<void>('reset_game', { p_token: token }),
   rollD20: (token: string) => rpc<number>('roll_d20', { p_token: token }),
+  adminRollAll: (token: string) => rpc<void>('admin_roll_all', { p_token: token }),
 }

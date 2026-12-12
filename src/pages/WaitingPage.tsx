@@ -93,7 +93,7 @@ export function WaitingPage({ token, me, game, users, colors }: Props) {
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {colors.map((color) => {
-            const selectable = isChooser && !color.picked && !busy
+            const selectable = (isChooser || me.is_admin) && !color.picked && !busy
             return (
               <motion.button
                 key={color.id}

@@ -61,7 +61,7 @@ begin
   if g.phase <> 'waiting' then
     raise exception 'You can only choose a color from the waiting screen.';
   end if;
-  if u.id is distinct from g.chooser_user_id then
+  if not u.is_admin and u.id is distinct from g.chooser_user_id then
     raise exception 'It''s not your turn to choose the next color.';
   end if;
 

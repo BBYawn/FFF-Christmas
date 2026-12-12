@@ -86,6 +86,12 @@ export function AdminBar({ token, game, picks, users }: Props) {
             </AdminButton>
           )}
 
+          {game.phase === 'picking' && turn.needsRoll && (
+            <AdminButton tone="secondary" disabled={busy} onClick={() => run(() => api.adminRollAll(token))}>
+              <Dices className="size-4" /> Roll all
+            </AdminButton>
+          )}
+
           {game.phase === 'picking' && (
             <AdminButton
               tone="primary"
@@ -129,7 +135,7 @@ function AdminButton({
   onClick,
 }: {
   children: ReactNode
-  tone: 'primary' | 'danger'
+  tone: 'primary' | 'secondary' | 'danger'
   disabled?: boolean
   onClick: () => void
 }) {
@@ -142,7 +148,9 @@ function AdminButton({
       className={`flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
         tone === 'primary'
           ? 'bg-amber-400 text-ink-950 hover:bg-amber-300'
-          : 'border border-red-400/30 bg-red-500/10 text-red-300 hover:bg-red-500/20'
+          : tone === 'secondary'
+            ? 'border border-violet-400/30 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
+            : 'border border-red-400/30 bg-red-500/10 text-red-300 hover:bg-red-500/20'
       }`}
     >
       {children}
