@@ -1,4 +1,5 @@
-import { Crown, Gift, LogOut } from 'lucide-react'
+import { Crown, LogOut } from 'lucide-react'
+import fffLogo from '../assets/fff.jpg'
 import { ColorSwatch } from './ColorSwatch'
 import type { Color, Me, Phase } from '../lib/types'
 
@@ -27,9 +28,7 @@ export function Header({ me, myColor, phase, onSignOut }: Props) {
   return (
     <header className="sticky top-0 z-40 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
       <div className="glass-strong mx-auto flex max-w-3xl items-center gap-3 rounded-2xl px-3 py-2.5 sm:px-4">
-        <div className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-red-500 to-rose-700">
-          <Gift className="size-5 text-white" />
-        </div>
+        <img src={fffLogo} alt="FFF" className="size-9 rounded-xl object-cover ring-1 ring-white/15" />
         <div className="mr-auto leading-tight">
           <div className="font-bold">FFF Christmas</div>
           <div className="flex items-center gap-1.5 text-xs text-white/55">

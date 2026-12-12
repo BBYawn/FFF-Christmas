@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Check, Gift } from 'lucide-react'
+import { Check } from 'lucide-react'
+import fffLogo from '../assets/fff.jpg'
 import { ColorSwatch } from '../components/ColorSwatch'
 import type { Color } from '../lib/types'
 
@@ -40,9 +41,9 @@ export function WaitingPage({ colors, adminName, isAdmin }: Props) {
         <motion.div
           animate={{ y: [0, -8, 0], rotate: [0, -4, 4, 0] }}
           transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-          className="grid size-24 place-items-center rounded-3xl bg-gradient-to-br from-red-500 to-rose-700 shadow-2xl shadow-red-500/40"
+          className="size-24 overflow-hidden rounded-3xl shadow-2xl shadow-red-500/40 ring-1 ring-white/15"
         >
-          <Gift className="size-12 text-white" />
+          <img src={fffLogo} alt="FFF" className="size-full object-cover" />
         </motion.div>
       </div>
 

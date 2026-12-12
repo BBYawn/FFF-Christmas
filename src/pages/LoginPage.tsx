@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Crown, Eye, EyeOff, Gift, Loader2, LockKeyhole } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react'
+import fffLogo from '../assets/fff.jpg'
 import { toast } from 'sonner'
 import { ColorSwatch } from '../components/ColorSwatch'
 import { api } from '../lib/api'
@@ -25,9 +26,11 @@ export function LoginPage({ users, colors, onSignedIn }: Props) {
         animate={{ opacity: 1, y: 0 }}
         className="mb-10 flex flex-col items-center text-center"
       >
-        <div className="mb-4 grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-red-500 to-rose-700 shadow-lg shadow-red-500/30">
-          <Gift className="size-8 text-white" />
-        </div>
+        <img
+          src={fffLogo}
+          alt="FFF"
+          className="mb-4 size-16 rounded-2xl object-cover shadow-lg shadow-red-500/30 ring-1 ring-white/15"
+        />
         <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
           FFF <span className="bg-gradient-to-r from-red-400 via-amber-300 to-green-400 bg-clip-text text-transparent">Christmas</span>
         </h1>
@@ -68,9 +71,6 @@ export function LoginPage({ users, colors, onSignedIn }: Props) {
                     className="glass group relative flex cursor-pointer flex-col items-center gap-3 rounded-2xl px-3 py-5 transition-colors hover:bg-white/10"
                     style={color ? { boxShadow: `0 10px 30px -18px ${accentFor(color.hex)}` } : undefined}
                   >
-                    {user.is_admin && (
-                      <Crown className="absolute top-2 right-2 size-4 text-amber-300" aria-label="Admin" />
-                    )}
                     {color && <ColorSwatch hex={color.hex} size={44} glow />}
                     <span className="font-semibold">{user.name}</span>
                     {color && <span className="-mt-2 text-xs text-white/50">{color.name}</span>}
