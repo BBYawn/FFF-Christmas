@@ -1,22 +1,20 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { Check, ChevronRight, Crown, Dices, Flag, Loader2, Lock, RotateCcw } from 'lucide-react'
+import { ChevronRight, Crown, Dices, Flag, Loader2, Lock, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
-import { ColorSwatch } from './ColorSwatch'
 import { ConfirmDialog, type ConfirmOptions } from './ConfirmDialog'
 import { api } from '../lib/api'
 import { getTurnInfo } from '../lib/order'
-import type { Color, GameState, PickRow, PublicUser } from '../lib/types'
+import type { GameState, PickRow, PublicUser } from '../lib/types'
 
 interface Props {
   token: string
   game: GameState
-  colors: Color[]
   picks: PickRow[]
   users: PublicUser[]
 }
 
-export function AdminBar({ token, game, colors, picks, users }: Props) {
+export function AdminBar({ token, game, picks, users }: Props) {
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -78,7 +76,7 @@ export function AdminBar({ token, game, colors, picks, users }: Props) {
               onClick={() =>
                 setConfirm({
                   title: 'Lock bids and start picking?',
-                  body: 'Nobody will be able to change their bids after this. Everyone moves to the waiting screen while you choose the first color.',
+                  body: 'Nobody will be able to change their bids after this. A random color is chosen and its picking order starts right away.',
                   confirmLabel: 'Lock bids',
                   onConfirm: () => api.lockBidding(token),
                 })
@@ -117,36 +115,6 @@ export function AdminBar({ token, game, colors, picks, users }: Props) {
             </AdminButton>
           )}
         </div>
-
-        {game.phase === 'waiting' && (
-          <div className="relative mt-4">
-            <p className="mb-3 text-sm text-white/60">Choose the color to pick next:</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {colors.map((color) => (
-                <motion.button
-                  key={color.id}
-                  type="button"
-                  disabled={busy || color.picked}
-                  whileHover={color.picked ? undefined : { y: -2 }}
-                  whileTap={color.picked ? undefined : { scale: 0.96 }}
-                  onClick={() =>
-                    setConfirm({
-                      title: `Start picking ${color.name}?`,
-                      body: `Everyone will see the picking order for ${color.name}.`,
-                      confirmLabel: `Start ${color.name}`,
-                      onConfirm: () => api.startColor(token, color.id),
-                    })
-                  }
-                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-sm font-medium transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ColorSwatch hex={color.hex} size={20} />
-                  <span className="flex-1 truncate">{color.name}</span>
-                  {color.picked && <Check className="size-4 text-green-400" />}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-        )}
       </motion.section>
 
       <ConfirmDialog options={confirm} busy={busy} onCancel={() => setConfirm(null)} onConfirm={confirmAndRun} />

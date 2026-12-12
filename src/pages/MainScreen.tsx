@@ -18,13 +18,11 @@ interface Props {
 export function MainScreen({ token, me, data, onSignOut }: Props) {
   const { game, users, colors, picks } = data
   const myColor = colors.find((c) => c.id === me.color_id)
-  const adminName = users.find((u) => u.is_admin)?.name ?? 'the admin'
-
   return (
     <div className="min-h-dvh">
       <Header me={me} myColor={myColor} phase={game.phase} onSignOut={onSignOut} />
       <main className="mx-auto w-full max-w-3xl space-y-5 px-4 pt-2 pb-10">
-        {me.is_admin && <AdminBar token={token} game={game} colors={colors} picks={picks} users={users} />}
+        {me.is_admin && <AdminBar token={token} game={game} picks={picks} users={users} />}
 
         <AnimatePresence mode="wait">
           <motion.div
@@ -37,7 +35,9 @@ export function MainScreen({ token, me, data, onSignOut }: Props) {
             {game.phase === 'bidding' && (
               <BiddingPage token={token} me={me} users={users} colors={colors} budget={game.budget} />
             )}
-            {game.phase === 'waiting' && <WaitingPage colors={colors} adminName={adminName} isAdmin={me.is_admin} />}
+            {game.phase === 'waiting' && (
+              <WaitingPage token={token} me={me} game={game} users={users} colors={colors} />
+            )}
             {game.phase === 'picking' && (
               <PickingPage token={token} me={me} game={game} users={users} colors={colors} picks={picks} />
             )}

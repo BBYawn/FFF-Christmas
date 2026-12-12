@@ -45,6 +45,8 @@ create table public.game_state (
   phase             text not null default 'bidding'
                     check (phase in ('bidding', 'waiting', 'picking', 'finished')),
   current_color_id  int references public.colors (id) on delete set null,
+  -- Owner of the last finished color; they choose the next color.
+  chooser_user_id   int references public.users (id) on delete set null,
   turn_index        int not null default 0,
   budget            int not null default 100,
   updated_at        timestamptz not null default now()
@@ -303,39 +305,70 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Admin controls
+-- Round flow
 -- ---------------------------------------------------------------------------
 
+-- Builds the pick order for a color and switches to the picking phase.
+create or replace function public._begin_color(p_color_id int)
+returns void
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  delete from public.pick_order where true;
+
+  insert into public.pick_order (color_id, user_id, points, sort_key)
+  select p_color_id, usr.id, coalesce(b.points, 0), array[-coalesce(b.points, 0)]
+  from public.users usr
+  left join public.bids b on b.user_id = usr.id and b.color_id = p_color_id
+  where usr.color_id is distinct from p_color_id;
+
+  update public.game_state
+  set phase = 'picking', current_color_id = p_color_id, chooser_user_id = null, turn_index = 0, updated_at = now()
+  where id = 1;
+end;
+$$;
+
+-- Locks bids and starts the first round with a random color.
 create or replace function public.lock_bidding(p_token uuid)
 returns void
 language plpgsql security definer set search_path = public, extensions
 as $$
 declare
-  g public.game_state;
+  g       public.game_state;
+  v_color int;
 begin
   perform public._require_admin(p_token);
   select * into g from public.game_state where id = 1 for update;
   if g.phase <> 'bidding' then
     raise exception 'Bidding is not open.';
   end if;
-  update public.game_state
-  set phase = 'waiting', current_color_id = null, turn_index = 0, updated_at = now()
-  where id = 1;
+
+  select id into v_color from public.colors where not picked order by random() limit 1;
+  if v_color is null then
+    raise exception 'There are no colors left to pick.';
+  end if;
+
+  perform public._begin_color(v_color);
 end;
 $$;
 
+-- The owner of the last finished color chooses the next one.
 create or replace function public.start_color(p_token uuid, p_color_id int)
 returns void
 language plpgsql security definer set search_path = public, extensions
 as $$
 declare
+  u public.users;
   g public.game_state;
   c public.colors;
 begin
-  perform public._require_admin(p_token);
+  u := public._session_user(p_token);
   select * into g from public.game_state where id = 1 for update;
   if g.phase <> 'waiting' then
     raise exception 'You can only choose a color from the waiting screen.';
+  end if;
+  if u.id is distinct from g.chooser_user_id then
+    raise exception 'It''s not your turn to choose the next color.';
   end if;
 
   select * into c from public.colors where id = p_color_id;
@@ -346,17 +379,7 @@ begin
     raise exception '% has already been picked.', c.name;
   end if;
 
-  delete from public.pick_order where true;
-
-  insert into public.pick_order (color_id, user_id, points, sort_key)
-  select p_color_id, usr.id, coalesce(b.points, 0), array[-coalesce(b.points, 0)]
-  from public.users usr
-  left join public.bids b on b.user_id = usr.id and b.color_id = p_color_id
-  where usr.color_id is distinct from p_color_id;
-
-  update public.game_state
-  set phase = 'picking', current_color_id = p_color_id, turn_index = 0, updated_at = now()
-  where id = 1;
+  perform public._begin_color(p_color_id);
 end;
 $$;
 
@@ -386,6 +409,7 @@ begin
     delete from public.pick_order where true;
     update public.game_state
     set phase = case when exists (select 1 from public.colors where not picked) then 'waiting' else 'finished' end,
+        chooser_user_id = (select usr.id from public.users usr where usr.color_id = g.current_color_id),
         current_color_id = null,
         turn_index = 0,
         updated_at = now()
@@ -411,7 +435,7 @@ begin
   delete from public.bids where true;
   update public.colors set picked = false where picked;
   update public.game_state
-  set phase = 'bidding', current_color_id = null, turn_index = 0, updated_at = now()
+  set phase = 'bidding', current_color_id = null, chooser_user_id = null, turn_index = 0, updated_at = now()
   where id = 1;
 end;
 $$;
@@ -493,6 +517,7 @@ $$;
 revoke all on function public._session_user(uuid)              from public, anon, authenticated;
 revoke all on function public._require_admin(uuid)             from public, anon, authenticated;
 revoke all on function public._current_group_size(public.game_state) from public, anon, authenticated;
+revoke all on function public._begin_color(int)                from public, anon, authenticated;
 
 grant execute on function public.login_status(int)        to anon, authenticated;
 grant execute on function public.set_password(int, text)  to anon, authenticated;

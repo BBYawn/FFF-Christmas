@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Sparkles } from 'lucide-react'
-import yourTurnSound from '../assets/your turn to pick.mp3'
+import { playYourTurn } from '../lib/sound'
 import { ColorSwatch } from '../components/ColorSwatch'
 import { TieRollOff } from '../components/TieRollOff'
 import { accentFor, readableText } from '../lib/colors'
@@ -28,8 +28,7 @@ export function PickingPage({ token, me, game, users, colors, picks }: Props) {
   useEffect(() => {
     if (!myTurnKey || lastPlayedTurn.current === myTurnKey) return
     lastPlayedTurn.current = myTurnKey
-    // Browsers block audio until the user has interacted with the page; ignore that case.
-    new Audio(yourTurnSound).play().catch(() => {})
+    playYourTurn()
   }, [myTurnKey])
 
   if (!color || colorPicks.length === 0) {

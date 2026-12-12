@@ -21,6 +21,7 @@ export interface GameState {
   id: number
   phase: Phase
   current_color_id: number | null
+  chooser_user_id: number | null
   turn_index: number
   budget: number
   updated_at: string
