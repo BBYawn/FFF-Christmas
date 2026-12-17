@@ -91,7 +91,7 @@ export function WaitingPage({ token, me, game, users, colors }: Props) {
             {remaining} of {colors.length} left
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="flex flex-wrap justify-center gap-2">
           {colors.map((color) => {
             const selectable = (isChooser || me.is_admin) && !color.picked && !busy
             return (
@@ -109,7 +109,7 @@ export function WaitingPage({ token, me, game, users, colors }: Props) {
                     onConfirm: () => api.startColor(token, color.id),
                   })
                 }
-                className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left font-medium transition ${
+                className={`flex w-[calc(50%_-_0.25rem)] items-center gap-2.5 rounded-xl border px-3 py-3 text-left font-medium transition sm:w-[calc((100%_-_1rem)/3)] ${
                   color.picked
                     ? 'border-white/5 bg-white/[0.02] opacity-40'
                     : selectable

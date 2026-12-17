@@ -55,7 +55,7 @@ export function LoginPage({ users, colors, onSignedIn }: Props) {
             className="w-full"
           >
             <h2 className="mb-4 text-center text-sm font-medium uppercase tracking-[0.2em] text-white/50">Who are you?</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+            <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-3">
               {users.map((user, i) => {
                 const color = user.color_id != null ? colorById.get(user.color_id) : undefined
                 return (
@@ -68,7 +68,7 @@ export function LoginPage({ users, colors, onSignedIn }: Props) {
                     transition={{ delay: i * 0.03 }}
                     whileHover={{ y: -4 }}
                     whileTap={{ scale: 0.96 }}
-                    className="glass group relative flex cursor-pointer flex-col items-center gap-3 rounded-2xl px-3 py-5 transition-colors hover:bg-white/10"
+                    className="glass group relative flex w-[calc(50%_-_0.375rem)] cursor-pointer flex-col items-center gap-3 rounded-2xl px-3 py-5 transition-colors hover:bg-white/10 sm:w-[calc((100%_-_1.5rem)/3)]"
                     style={color ? { boxShadow: `0 10px 30px -18px ${accentFor(color.hex)}` } : undefined}
                   >
                     {color && <ColorSwatch hex={color.hex} size={44} glow />}

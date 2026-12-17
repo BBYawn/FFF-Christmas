@@ -78,7 +78,7 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
         )}
       </div>
 
-      <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="relative flex flex-wrap justify-center gap-3">
         {tieGroup.map((row, i) => {
           const user = users.find((u) => u.id === row.user_id)
           const color = colors.find((c) => c.id === user?.color_id)
@@ -92,7 +92,7 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
               key={row.user_id}
               layout
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className={`flex flex-col items-center gap-2 rounded-2xl border p-3 text-center ${
+              className={`flex w-[calc(50%_-_0.375rem)] flex-col items-center gap-2 rounded-2xl border p-3 text-center sm:w-[calc((100%_-_1.5rem)/3)] lg:w-[calc((100%_-_2.25rem)/4)] ${
                 isMe ? 'border-white/30 bg-white/10' : 'border-white/5 bg-black/20'
               }`}
             >
