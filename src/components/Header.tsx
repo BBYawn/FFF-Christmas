@@ -1,7 +1,7 @@
 import { Crown, LogOut, Volume2, VolumeX } from 'lucide-react'
 import fffLogo from '../assets/fff.jpg'
 import { ColorSwatch } from './ColorSwatch'
-import { playYourTurn, unlockAudio, useAudioUnlocked } from '../lib/sound'
+import { toggleMuted, unlockAudio, useAudioUnlocked, useSoundMuted } from '../lib/sound'
 import type { Color, Me, Phase } from '../lib/types'
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -26,7 +26,9 @@ interface Props {
 }
 
 export function Header({ me, myColor, phase, onSignOut }: Props) {
-  const soundOn = useAudioUnlocked()
+  const unlocked = useAudioUnlocked()
+  const muted = useSoundMuted()
+  const soundLabel = !unlocked ? 'Tap to enable sound' : muted ? 'Unmute' : 'Mute'
 
   return (
     <header className="sticky top-0 z-40 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
@@ -46,14 +48,14 @@ export function Header({ me, myColor, phase, onSignOut }: Props) {
         </div>
         <button
           type="button"
-          onClick={soundOn ? playYourTurn : unlockAudio}
+          onClick={unlocked ? toggleMuted : unlockAudio}
           className={`grid size-9 cursor-pointer place-items-center rounded-xl transition hover:bg-white/10 ${
-            soundOn ? 'text-white/60 hover:text-white' : 'animate-pulse text-amber-300'
+            unlocked ? 'text-white/60 hover:text-white' : 'animate-pulse text-amber-300'
           }`}
-          aria-label={soundOn ? 'Test sound' : 'Tap to enable sound'}
-          title={soundOn ? 'Test sound' : 'Tap to enable sound'}
+          aria-label={soundLabel}
+          title={soundLabel}
         >
-          {soundOn ? <Volume2 className="size-4.5" /> : <VolumeX className="size-4.5" />}
+          {unlocked && !muted ? <Volume2 className="size-4.5" /> : <VolumeX className="size-4.5" />}
         </button>
         <button
           type="button"

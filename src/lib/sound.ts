@@ -6,9 +6,13 @@ import yourTurnSrc from '../assets/your turn to pick.mp3'
 const yourTurn = new Audio(yourTurnSrc)
 yourTurn.preload = 'auto'
 
+const MUTED_KEY = 'fff-christmas-muted'
 const UNLOCK_EVENTS = ['click', 'touchend', 'keydown'] as const
 const listeners = new Set<() => void>()
 let unlocked = false
+let muted = localStorage.getItem(MUTED_KEY) === '1'
+
+const notify = () => listeners.forEach((l) => l())
 
 export function unlockAudio() {
   if (unlocked) return
@@ -21,7 +25,7 @@ export function unlockAudio() {
       yourTurn.muted = false
       unlocked = true
       UNLOCK_EVENTS.forEach((e) => window.removeEventListener(e, unlockAudio))
-      listeners.forEach((l) => l())
+      notify()
     })
     .catch(() => {
       yourTurn.muted = false
@@ -32,18 +36,28 @@ export function installAudioUnlock() {
   UNLOCK_EVENTS.forEach((e) => window.addEventListener(e, unlockAudio, { passive: true }))
 }
 
+export function toggleMuted() {
+  muted = !muted
+  localStorage.setItem(MUTED_KEY, muted ? '1' : '0')
+  notify()
+}
+
 export function playYourTurn() {
+  if (muted) return
   yourTurn.muted = false
   yourTurn.currentTime = 0
   yourTurn.play().catch(() => {})
 }
 
+const subscribe = (cb: () => void) => {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+
 export function useAudioUnlocked(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb)
-      return () => listeners.delete(cb)
-    },
-    () => unlocked,
-  )
+  return useSyncExternalStore(subscribe, () => unlocked)
+}
+
+export function useSoundMuted(): boolean {
+  return useSyncExternalStore(subscribe, () => muted)
 }

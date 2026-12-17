@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Dices, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,6 +7,9 @@ import { api } from '../lib/api'
 import { accentFor } from '../lib/colors'
 import { sameKey } from '../lib/order'
 import type { Color, Me, PickRow, PublicUser } from '../lib/types'
+
+/** Longer than the dice animation, so the final roll lands before results are acted on. */
+const REVEAL_MS = 3000
 
 interface Props {
   token: string
@@ -25,10 +28,24 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
   const [rolling, setRolling] = useState(false)
   const rollIds = new Set(rollGroup.map((r) => r.user_id))
   const needsRoll = rollGroup.length > 1
-  const myRow = rollGroup.find((r) => r.user_id === me.id)
-  const canRoll = needsRoll && myRow != null && myRow.pending_roll === null
   const reroll = rollGroup.some((r) => r.roll_round > 0)
   const points = tieGroup[0]?.points ?? 0
+
+  // When a round of rolls completes, keep the results on screen for a moment before
+  // anyone still tied is asked to roll again.
+  const round = Math.max(0, ...tieGroup.map((r) => r.roll_round))
+  const lastRound = useRef(round)
+  const [revealing, setRevealing] = useState(false)
+  useEffect(() => {
+    if (round === lastRound.current) return
+    lastRound.current = round
+    setRevealing(true)
+    const timeout = setTimeout(() => setRevealing(false), REVEAL_MS)
+    return () => clearTimeout(timeout)
+  }, [round])
+
+  const myRow = rollGroup.find((r) => r.user_id === me.id)
+  const canRoll = needsRoll && !revealing && myRow != null && myRow.pending_roll === null
 
   async function roll() {
     setRolling(true)
@@ -55,10 +72,20 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
         </div>
         <div className="mr-auto">
           <h3 className="text-lg font-bold">
-            {needsRoll ? (reroll ? 'Still tied! Roll again' : `Tie at ${points} points! Roll-off`) : 'Roll-off settled'}
+            {revealing
+              ? 'The results are in…'
+              : needsRoll
+                ? reroll
+                  ? 'Still tied! Roll again'
+                  : `Tie at ${points} points! Roll-off`
+                : 'Roll-off settled'}
           </h3>
           <p className="text-sm text-white/60">
-            {needsRoll ? 'Everyone tied rolls a d20. Highest roll picks first.' : 'The dice have spoken. Picking continues in this order.'}
+            {revealing
+              ? 'Let the dice settle.'
+              : needsRoll
+                ? 'Everyone tied rolls a d20. Highest roll picks first.'
+                : 'The dice have spoken. Picking continues in this order.'}
           </p>
         </div>
         {canRoll && (
@@ -83,8 +110,10 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
           const user = users.find((u) => u.id === row.user_id)
           const color = colors.find((c) => c.id === user?.color_id)
           const inRoll = needsRoll && rollIds.has(row.user_id)
-          const awaiting = inRoll && row.pending_roll === null
-          const value = inRoll ? row.pending_roll : row.last_roll
+          const rolledThisRound = row.pending_roll !== null
+          const awaiting = inRoll && !rolledThisRound && !revealing
+          const value = inRoll && !revealing ? row.pending_roll : row.last_roll
+          const tiedOn = inRoll && row.roll_round > 0 ? row.last_roll : null
           const isMe = row.user_id === me.id
           const stillTied = tieGroup.some((o) => o.user_id !== row.user_id && sameKey(o.sort_key, row.sort_key))
           return (
@@ -108,8 +137,12 @@ export function TieRollOff({ token, me, users, colors, tieGroup, rollGroup, star
                 {isMe && <span className="ml-1 text-xs font-medium text-white/50">(you)</span>}
               </div>
               <div className="text-xs text-white/50">
-                {awaiting
-                  ? 'Waiting to roll…'
+                {revealing && inRoll && !rolledThisRound
+                  ? `Tied on ${row.last_roll}!`
+                  : awaiting
+                    ? tiedOn !== null
+                      ? `Tied on ${tiedOn}, roll again`
+                      : 'Waiting to roll…'
                   : inRoll
                     ? 'Rolled, waiting on others'
                     : stillTied
